@@ -1,0 +1,296 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme {
+  /* --- legacy theme, ported verbatim from the old CDN config so existing
+     pages (bg-primary/border-primary/ring-primary, bg-accent/text-accent/
+     border-accent) render identically until sua migracao dedicada.
+
+     NOJUR-13: o remapeamento das paletas purple/violet/fuchsia/indigo do
+     Tailwind para laranja foi REMOVIDO. Ele nao era acento de marca: fazia
+     `indigo-600` virar `#ea580c` em telas que so queriam a cor de acao, e
+     achatava paletas categoricas (statusConfig, badges de ticket, cores de
+     signatario em PdfSignaturePositioner, cores de parte em ContratoFormPage)
+     onde purple/violet/indigo ja conviviam com orange/amber -- dois valores
+     distintos renderizavam o MESMO laranja. O acento de marca legitimo
+     continua sendo --accent: #FE8330. --- */
+  --color-primary: #0A05A1;
+  --color-secondary: #FFFFFF;
+  --color-accent: #FE8330;
+  --color-ink: #18130f;
+  --color-paper: #f5eee8;
+  --color-paper-soft: #fbf6f1;
+
+  --font-display: "Funnel Display", system-ui, sans-serif;
+  --font-script: "Fraunces", Georgia, serif;
+}
+
+@theme inline {
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --radius-2xl: calc(var(--radius) + 8px);
+  --radius-3xl: calc(var(--radius) + 12px);
+  --radius-4xl: calc(var(--radius) + 16px);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+}
+
+:root {
+  --radius: 0.625rem;
+  --background: oklch(1 0 0);
+  --foreground: oklch(0.145 0 0);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.145 0 0);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.145 0 0);
+  /* --- legacy brand values (Task 1), restored at the runtime-variable
+     level so the `@theme inline` indirection (--color-primary: var(--primary),
+     etc.) resolves back to the old CDN palette instead of shadcn's neutral
+     defaults. See Finding 1 of the final review. --- */
+  --primary: #0A05A1;
+  --primary-foreground: #ffffff;
+  --secondary: #FFFFFF;
+  --secondary-foreground: #18130f;
+  --muted: oklch(0.97 0 0);
+  --muted-foreground: oklch(0.556 0 0);
+  --accent: #FE8330;
+  --accent-foreground: #ffffff;
+  --destructive: oklch(0.577 0.245 27.325);
+  --border: oklch(0.922 0 0);
+  --input: oklch(0.922 0 0);
+  --ring: oklch(0.708 0 0);
+  --chart-1: oklch(0.87 0 0);
+  --chart-2: oklch(0.556 0 0);
+  --chart-3: oklch(0.439 0 0);
+  --chart-4: oklch(0.371 0 0);
+  --chart-5: oklch(0.269 0 0);
+  --sidebar: oklch(0.985 0 0);
+  --sidebar-foreground: oklch(0.145 0 0);
+  --sidebar-primary: oklch(0.205 0 0);
+  --sidebar-primary-foreground: oklch(0.985 0 0);
+  --sidebar-accent: oklch(0.97 0 0);
+  --sidebar-accent-foreground: oklch(0.205 0 0);
+  --sidebar-border: oklch(0.922 0 0);
+  --sidebar-ring: oklch(0.708 0 0);
+}
+
+.dark {
+  --background: oklch(0.145 0 0);
+  --foreground: oklch(0.985 0 0);
+  --card: oklch(0.205 0 0);
+  --card-foreground: oklch(0.985 0 0);
+  --popover: oklch(0.205 0 0);
+  --popover-foreground: oklch(0.985 0 0);
+  --primary: oklch(0.922 0 0);
+  --primary-foreground: oklch(0.205 0 0);
+  --secondary: oklch(0.269 0 0);
+  --secondary-foreground: oklch(0.985 0 0);
+  --muted: oklch(0.269 0 0);
+  --muted-foreground: oklch(0.708 0 0);
+  --accent: oklch(0.269 0 0);
+  --accent-foreground: oklch(0.985 0 0);
+  --destructive: oklch(0.704 0.191 22.216);
+  --border: oklch(1 0 0 / 10%);
+  --input: oklch(1 0 0 / 15%);
+  --ring: oklch(0.556 0 0);
+  --chart-1: oklch(0.87 0 0);
+  --chart-2: oklch(0.556 0 0);
+  --chart-3: oklch(0.439 0 0);
+  --chart-4: oklch(0.371 0 0);
+  --chart-5: oklch(0.269 0 0);
+  --sidebar: oklch(0.205 0 0);
+  --sidebar-foreground: oklch(0.985 0 0);
+  --sidebar-primary: oklch(0.488 0.243 264.376);
+  --sidebar-primary-foreground: oklch(0.985 0 0);
+  --sidebar-accent: oklch(0.269 0 0);
+  --sidebar-accent-foreground: oklch(0.985 0 0);
+  --sidebar-border: oklch(1 0 0 / 10%);
+  --sidebar-ring: oklch(0.556 0 0);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+  /* Native checkbox/radio inputs (still used in a few migrated pages
+     alongside shadcn primitives) otherwise default to the browser's blue,
+     which reads as a second accent color next to --primary. */
+  .ds input[type="checkbox"],
+  .ds input[type="radio"] {
+    accent-color: var(--primary);
+  }
+}
+
+@theme inline {
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-info: var(--info);
+  --color-info-foreground: var(--info-foreground);
+  --font-sans-ds: var(--font-sans-ds-value);
+}
+
+:root {
+  --success: #16a34a;
+  --success-foreground: #ffffff;
+  --warning: #ca8a04;
+  --warning-foreground: #ffffff;
+  --info: #2563eb;
+  --info-foreground: #ffffff;
+  --font-sans-ds-value: 'Inter', ui-sans-serif, system-ui, -apple-system, sans-serif;
+}
+
+.dark {
+  --success: #22c55e;
+  --success-foreground: #052e13;
+  --warning: #eab308;
+  --warning-foreground: #2b1d02;
+  --info: #3b82f6;
+  --info-foreground: #05173a;
+}
+
+/*
+ * Design-system scope. `primary` and `accent` collide with the legacy
+ * brand tokens ported in Task 1 (49 files use bg-primary/border-primary,
+ * 11 use bg-accent/text-accent, expecting the OLD blue/bright-orange
+ * values) — so the new, sober values are scoped to `.ds` instead of
+ * :root, and only apply to subtrees that explicitly opt in.
+ */
+.ds {
+  /* Azul oficial da marca (Manual da Marca, "paleta de cores": #0A05A1) —
+     substituiu o laranja sóbrio usado antes como cor de destaque. */
+  --primary: #0A05A1;
+  --primary-foreground: #ffffff;
+  --accent: #f4f4f5;
+  --accent-foreground: #18181b;
+  --secondary: #f4f4f5;
+  --secondary-foreground: #18181b;
+  --ring: #0A05A1;
+}
+
+.dark .ds {
+  /* Mesmo azul da marca, clareado pra manter contraste/legibilidade sobre
+     fundo escuro (o tom base é escuro demais pra funcionar como destaque
+     no dark mode). */
+  --primary: #453efe;
+  --primary-foreground: #ffffff;
+  --accent: #27272a;
+  --accent-foreground: #fafafa;
+  --ring: #453efe;
+}
+
+.ds {
+  font-family: var(--font-sans-ds-value);
+}
+
+/* Minimal scrollbar for the always-dark sidebar nav — the browser default
+   (light track) reads as a stray white bar against the dark background. */
+.ds-scrollbar-minimal {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.18) transparent;
+}
+
+.ds-scrollbar-minimal::-webkit-scrollbar {
+  width: 6px;
+}
+
+.ds-scrollbar-minimal::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.ds-scrollbar-minimal::-webkit-scrollbar-thumb {
+  background-color: rgba(255, 255, 255, 0.18);
+  border-radius: 10px;
+}
+
+.ds-scrollbar-minimal::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(255, 255, 255, 0.3);
+}
+
+/*
+ * Impressão. `.no-print` já era usada no AppShell (menu lateral), mas sem
+ * esta regra ela não tinha nenhum efeito — a folha de estilo de impressão
+ * nunca tinha sido escrita. A primeira tela a precisar de fato imprimir é o
+ * organograma societário, mas a regra fica global porque "chrome do app não
+ * vai para o papel" vale para qualquer tela.
+ */
+@media print {
+  .no-print {
+    display: none !important;
+  }
+
+
+  /* Os cards do organograma são mais largos que altos — paisagem evita que
+     o dagre precise espremer o layout numa folha estreita. */
+  @page {
+    size: landscape;
+    margin: 10mm;
+  }
+
+  body {
+    background: #fff;
+  }
+
+  /*
+   * O organograma pode estar sendo impresso com o app em modo escuro — no
+   * papel não existe "modo escuro". Sem isto, `text-foreground` resolveria
+   * para o quase-branco do tema escuro sobre o fundo branco forçado acima, e
+   * o texto (inclusive o percentual das arestas, que usa a mesma variável)
+   * sumiria. Reapontar os tokens aqui, e não hardcoded nos componentes,
+   * mantém `bg-card`/`text-foreground`/`border-border` como a única fonte de
+   * cor — igual ao que `.dark` já faz para o tema escuro.
+   */
+  .organograma-para-impressao {
+    --background: #ffffff;
+    --foreground: #0a0a0a;
+    --card: #ffffff;
+    --card-foreground: #0a0a0a;
+    --muted-foreground: #52525b;
+    --border: #d4d4d8;
+    --primary: #0a05a1;
+  }
+
+  /* Chrome do canvas que não tem sentido no papel. */
+  .organograma-para-impressao .react-flow__attribution,
+  .organograma-para-impressao .react-flow__handle {
+    display: none !important;
+  }
+}

@@ -1,0 +1,44 @@
+# OCR local (PP-OCRv6) -- versoes FIXADAS e validadas em producao.
+#
+# NAO solte estas versoes sem revalidar manualmente (ver docs/DEPLOY.md,
+# secao "OCR local (PP-OCRv6)") -- a armadilha documentada la (opencv com
+# GUI vs. headless) volta a acontecer silenciosamente se o pip resolver
+# escolher versoes novas por conta propria.
+paddleocr==3.7.0
+onnxruntime==1.30.0
+pypdfium2
+numpy
+
+# paddlex[ocr-core]: o extra que o proprio paddleocr usa por baixo, e cujo
+# verificador (`paddlex.utils.deps.is_extra_available('ocr-core')`, ver
+# docs/DEPLOY.md) confirma que o venv esta apto para OCR -- alem do
+# paddleocr/onnxruntime acima.
+paddlex[ocr-core]==3.7.2
+
+# ARMADILHA DO OPENCV -- de proposito NAO instalada por este arquivo
+# (`pip install -r requirements.txt` nao garante ORDEM nem "reinstalar por
+# cima" entre pacotes; o pip resolve tudo junto). Instalar via DOIS
+# COMANDOS SEPARADOS, NESTA ORDEM EXATA (ver docs/DEPLOY.md):
+#
+#   1. pip install opencv-contrib-python==4.10.0.84
+#   2. pip install --reinstall opencv-contrib-python-headless==4.10.0.84
+#
+# Por que dois passos, e nessa ordem: o verificador do paddlex
+# (`is_extra_available('ocr-core')`) confere o METADADO -- se existe um
+# pacote CHAMADO "opencv-contrib-python" instalado --, nao qual arquivo
+# esta de fato no disco. Mas os ARQUIVOS dessa versao (a variante COM
+# interface grafica) exigem libGL.so.1, ausente neste servidor (sem
+# X11/GPU) -- importar cv2 quebraria com "ImportError: libGL.so.1: cannot
+# open shared object file". O passo 2 reinstala por cima, NA MESMA versao,
+# a variante headless (mesmos modulos de processamento de imagem, sem a
+# dependencia de GUI): como os dois pacotes escrevem no MESMO caminho
+# (site-packages/cv2/), o passo 2 sobrescreve so os ARQUIVOS pelos da
+# variante sem GUI, mas o REGISTRO de metadado do pacote instalado no
+# passo 1 ("opencv-contrib-python") continua no venv. Resultado: os DOIS
+# registros de pacote ficam presentes (satisfazendo o verificador do
+# paddlex) e os arquivos que de fato rodam sao os sem GUI (satisfazendo o
+# hardware do servidor, sem X11/GPU). So o passo 2 faz o verificador do
+# paddlex falhar (nao ha registro de "opencv-contrib-python"); so o passo 1
+# faz cv2 quebrar por falta de libGL.so.1. NAO usar o pacote do sistema
+# (apt) para nenhuma das duas variantes -- e a mesma maquina que serve
+# producao.

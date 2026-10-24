@@ -1,0 +1,60 @@
+name: Deploy
+
+on:
+  push:
+    branches:
+      - main
+      - worktree-dashboards-migration
+
+jobs:
+  deploy-production:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Decodificar chave SSH
+        run: |
+          echo "${{ secrets.DEPLOY_SSH_KEY_B64 }}" | base64 -d > "${{ github.workspace }}/deploy_key"
+          chmod 644 "${{ github.workspace }}/deploy_key"
+          TAMANHO=$(wc -c < "${{ github.workspace }}/deploy_key")
+          echo "Tamanho do arquivo da chave: $TAMANHO bytes"
+          if [ "$TAMANHO" -lt 100 ]; then
+            echo "::error::A chave decodificada ficou pequena demais ($TAMANHO bytes) -- o secret DEPLOY_SSH_KEY_B64 provavelmente está vazio, com nome errado, ou o valor colado não é o base64 correto."
+            exit 1
+          fi
+      - name: Deploy para produção via SSH
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.DEPLOY_SSH_HOST }}
+          username: ${{ secrets.DEPLOY_SSH_USER }}
+          key_path: deploy_key
+          port: ${{ secrets.DEPLOY_SSH_PORT }}
+          script: bash /var/www/nojuridico/deploy.sh
+      - name: Remover chave temporária
+        if: always()
+        run: rm -f "${{ github.workspace }}/deploy_key"
+
+  deploy-staging:
+    if: github.ref == 'refs/heads/worktree-dashboards-migration'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Decodificar chave SSH
+        run: |
+          echo "${{ secrets.DEPLOY_SSH_KEY_B64 }}" | base64 -d > "${{ github.workspace }}/deploy_key"
+          chmod 644 "${{ github.workspace }}/deploy_key"
+          TAMANHO=$(wc -c < "${{ github.workspace }}/deploy_key")
+          echo "Tamanho do arquivo da chave: $TAMANHO bytes"
+          if [ "$TAMANHO" -lt 100 ]; then
+            echo "::error::A chave decodificada ficou pequena demais ($TAMANHO bytes) -- o secret DEPLOY_SSH_KEY_B64 provavelmente está vazio, com nome errado, ou o valor colado não é o base64 correto."
+            exit 1
+          fi
+      - name: Deploy para staging via SSH
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.DEPLOY_SSH_HOST }}
+          username: ${{ secrets.DEPLOY_SSH_USER }}
+          key_path: deploy_key
+          port: ${{ secrets.DEPLOY_SSH_PORT }}
+          script: bash /var/www/nojuridico-staging/deploy-staging.sh
+      - name: Remover chave temporária
+        if: always()
+        run: rm -f "${{ github.workspace }}/deploy_key"

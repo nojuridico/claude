@@ -1,0 +1,840 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pastas Sigilosas e Exclusão de Conta</title>
+<meta name="description" content="Registro da entrega de 28/08/2026 em produção: pastas sigilosas, exclusão de conta (LGPD) e a correção que devolveu o sino de notificações.">
+<meta name="color-scheme" content="light dark">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,500;6..72,600&family=Source+Sans+3:wght@400;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+
+<style>
+  :root {
+    /* --primary do design system (frontend/src/styles/globals.css) */
+    --brand: #0A05A1;
+    --brand-soft: #EEEDFB;
+    --ground: #FAFAFC;
+    --surface: #FFFFFF;
+    --surface-sunk: #F4F3F8;
+    --border: #E3E2EE;
+    --border-strong: #CFCDE0;
+    --ink: #12111A;
+    --ink-muted: #5A5869;
+    --ink-faint: #85839A;
+    --ok: #0E7A5A;
+    --ok-soft: #E7F4EF;
+    --warn: #9A3412;
+    --warn-soft: #FFF6ED;
+    --warn-edge: #F97316;
+
+    --radius: 0.625rem;
+    --radius-sm: calc(var(--radius) - 4px);
+
+    --sans: "Source Sans 3", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    --serif: "Newsreader", ui-serif, Georgia, "Times New Roman", serif;
+    --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --brand: #8E87FF;
+      --brand-soft: #1B1930;
+      --ground: #0B0A12;
+      --surface: #14131D;
+      --surface-sunk: #100F18;
+      --border: #262435;
+      --border-strong: #383551;
+      --ink: #ECEBF3;
+      --ink-muted: #A3A1B6;
+      --ink-faint: #7C7A90;
+      --ok: #4FC49B;
+      --ok-soft: #10241D;
+      --warn: #F0A47A;
+      --warn-soft: #24170F;
+      --warn-edge: #C2661F;
+    }
+  }
+
+  :root[data-theme="dark"] {
+    --brand: #8E87FF;
+    --brand-soft: #1B1930;
+    --ground: #0B0A12;
+    --surface: #14131D;
+    --surface-sunk: #100F18;
+    --border: #262435;
+    --border-strong: #383551;
+    --ink: #ECEBF3;
+    --ink-muted: #A3A1B6;
+    --ink-faint: #7C7A90;
+    --ok: #4FC49B;
+    --ok-soft: #10241D;
+    --warn: #F0A47A;
+    --warn-soft: #24170F;
+    --warn-edge: #C2661F;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    background: var(--ground);
+    color: var(--ink);
+    font-family: var(--sans);
+    font-size: 17px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .wrap {
+    max-width: 50rem;
+    margin: 0 auto;
+    padding: 0 1.5rem 6rem;
+  }
+
+  /* ---------- cabeçalho ---------- */
+
+  header.head {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+    padding: 4rem 0 2.25rem;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .eyebrow {
+    font-family: var(--mono);
+    font-size: 0.7rem;
+    font-weight: 500;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--ink-faint);
+    margin: 0;
+  }
+
+  h1 {
+    font-family: var(--serif);
+    font-weight: 500;
+    font-size: clamp(2.1rem, 6vw, 3.1rem);
+    line-height: 1.08;
+    letter-spacing: -0.015em;
+    text-wrap: balance;
+    margin: 0;
+    color: var(--ink);
+  }
+
+  .lede {
+    margin: 0;
+    max-width: 40rem;
+    font-size: 1.075rem;
+    color: var(--ink-muted);
+  }
+
+  /* carimbo do deploy: o par de commits é o dado que se consulta */
+  .stamp {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 1.25rem;
+    padding: 0.85rem 1.1rem;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    font-family: var(--mono);
+    font-size: 0.82rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .stamp .sha { color: var(--ink-faint); }
+  .stamp .sha.now { color: var(--brand); font-weight: 500; }
+  .stamp .arrow { color: var(--border-strong); }
+  .stamp .sep {
+    width: 1px;
+    align-self: stretch;
+    background: var(--border);
+  }
+  .stamp .meta { color: var(--ink-muted); }
+
+  /* ---------- seções ---------- */
+
+  section { padding-top: 3.25rem; }
+
+  h2 {
+    font-family: var(--serif);
+    font-weight: 600;
+    font-size: 1.7rem;
+    line-height: 1.2;
+    letter-spacing: -0.01em;
+    text-wrap: balance;
+    margin: 0 0 0.9rem;
+  }
+
+  h3 {
+    font-family: var(--sans);
+    font-weight: 700;
+    font-size: 0.78rem;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    color: var(--ink-faint);
+    margin: 2rem 0 0.75rem;
+  }
+
+  p { margin: 0 0 1.05rem; max-width: 40rem; }
+  p:last-child { margin-bottom: 0; }
+
+  a { color: var(--brand); text-decoration-thickness: 1px; text-underline-offset: 2px; }
+  a:focus-visible {
+    outline: 2px solid var(--brand);
+    outline-offset: 3px;
+    border-radius: var(--radius-sm);
+  }
+
+  code {
+    font-family: var(--mono);
+    font-size: 0.855em;
+    background: var(--surface-sunk);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 0.08em 0.34em;
+    white-space: nowrap;
+  }
+
+  strong { font-weight: 700; color: var(--ink); }
+
+  ul { margin: 0 0 1.05rem; padding-left: 1.15rem; max-width: 40rem; }
+  li { margin-bottom: 0.5rem; }
+  li:last-child { margin-bottom: 0; }
+  li::marker { color: var(--ink-faint); }
+
+  /* ---------- tabelas ---------- */
+
+  .scroller {
+    overflow-x: auto;
+    margin: 1.5rem 0;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--surface);
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.92rem;
+  }
+
+  th {
+    text-align: left;
+    font-family: var(--sans);
+    font-weight: 700;
+    font-size: 0.72rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ink-faint);
+    padding: 0.8rem 1rem;
+    border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+  }
+
+  td {
+    padding: 0.75rem 1rem;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+    color: var(--ink-muted);
+  }
+
+  tr:last-child td { border-bottom: 0; }
+  td:first-child { color: var(--ink); }
+  td.num { font-variant-numeric: tabular-nums; font-family: var(--mono); font-size: 0.85rem; }
+
+  /* ---------- painéis ---------- */
+
+  .panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.4rem 1.5rem;
+    margin: 1.5rem 0;
+  }
+
+  .panel > :first-child { margin-top: 0; }
+  .panel > :last-child { margin-bottom: 0; }
+
+  .panel.attention {
+    background: var(--warn-soft);
+    border-color: var(--warn-edge);
+    border-left-width: 3px;
+  }
+  .panel.attention p { color: var(--warn); }
+  .panel.attention strong { color: var(--warn); }
+  .panel.attention code {
+    background: transparent;
+    border-color: var(--warn-edge);
+    color: var(--warn);
+  }
+
+  /* nota lateral: o raciocínio que não cabe no código */
+  .aside {
+    border-left: 2px solid var(--brand);
+    padding: 0.1rem 0 0.1rem 1.15rem;
+    margin: 1.5rem 0;
+    color: var(--ink-muted);
+    font-size: 0.96rem;
+  }
+  .aside p { margin-bottom: 0.55rem; }
+  .aside p:last-child { margin-bottom: 0; }
+
+  /* ---------- números de produção ---------- */
+
+  .figures {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+    gap: 1px;
+    background: var(--border);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+    margin: 1.5rem 0;
+  }
+
+  .figure {
+    background: var(--surface);
+    padding: 1.15rem 1.25rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+  }
+
+  .figure .value {
+    font-family: var(--mono);
+    font-size: 1.5rem;
+    font-weight: 500;
+    line-height: 1.1;
+    font-variant-numeric: tabular-nums;
+    color: var(--brand);
+  }
+
+  .figure .label {
+    font-size: 0.83rem;
+    color: var(--ink-muted);
+    line-height: 1.4;
+  }
+
+  /* ---------- chips de estado ---------- */
+
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    font-family: var(--sans);
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    padding: 0.15rem 0.5rem;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+  .chip.pass { background: var(--ok-soft); color: var(--ok); }
+
+  /* ---------- listas descritivas ---------- */
+
+  dl.split { margin: 1.5rem 0; }
+  dl.split div {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.15rem;
+    padding: 0.9rem 0;
+    border-bottom: 1px solid var(--border);
+  }
+  dl.split div:first-child { border-top: 1px solid var(--border); }
+  dt {
+    font-family: var(--mono);
+    font-size: 0.85rem;
+    font-weight: 500;
+    color: var(--ink);
+  }
+  dd { margin: 0; color: var(--ink-muted); font-size: 0.96rem; }
+
+  @media (min-width: 40rem) {
+    dl.split div {
+      grid-template-columns: 15rem minmax(0, 1fr);
+      gap: 1.5rem;
+      align-items: baseline;
+    }
+  }
+
+  footer.foot {
+    margin-top: 4rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--border);
+    color: var(--ink-faint);
+    font-size: 0.88rem;
+  }
+
+  /* ---------- impressão / exportar em PDF ---------- */
+
+  @media print {
+    :root {
+      --brand: #0A05A1;
+      --ground: #FFFFFF;
+      --surface: #FFFFFF;
+      --surface-sunk: #FFFFFF;
+      --border: #D8D6E4;
+      --border-strong: #B9B6CC;
+      --ink: #000000;
+      --ink-muted: #35333F;
+      --ink-faint: #5F5D6E;
+      --ok: #0B5F46;
+      --warn: #7C2A0E;
+    }
+    body { font-size: 10.5pt; background: #FFFFFF; }
+    .wrap { max-width: none; padding: 0; }
+    header.head { padding-top: 0; }
+    section { padding-top: 1.75rem; }
+    h1, h2, h3 { break-after: avoid; }
+    table, .figures, .panel, .aside, .stamp { break-inside: avoid; }
+    .scroller { overflow: visible; }
+    a { color: inherit; text-decoration: none; }
+  }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+
+  <header class="head">
+    <p class="eyebrow">NoJurídico · Entrega em produção</p>
+    <h1>Pastas sigilosas e exclusão de conta</h1>
+    <p class="lede">
+      Duas funcionalidades que dependem uma da outra mais do que parece: a primeira decide
+      quem pode ver um documento, a segunda apaga quem o criou sem destruí-lo. Junto delas,
+      uma correção que devolveu o sino de notificações para todas as empresas.
+    </p>
+    <div class="stamp">
+      <span><span class="sha">e50a47b</span> <span class="arrow">→</span> <span class="sha now">d781403</span></span>
+      <span class="sep" aria-hidden="true"></span>
+      <span class="meta">28 ago 2026</span>
+      <span class="sep" aria-hidden="true"></span>
+      <span class="meta">15 commits · 50 arquivos</span>
+      <span class="sep" aria-hidden="true"></span>
+      <span class="meta">190 testes verdes</span>
+    </div>
+  </header>
+
+  <section>
+    <h2>Pastas sigilosas</h2>
+    <p>
+      Pasta marcada como sigilosa some, com seus documentos, para quem não está na lista de
+      acesso. A regra é que o sigilo <strong>só aperta</strong>: subpasta de pasta sigilosa é
+      sigilosa, e pode acrescentar pessoas, nunca liberar quem o ancestral bloqueou. O
+      responsável pela empresa é o único curinga.
+    </p>
+
+    <dl class="split">
+      <div>
+        <dt>pastas.sigilosa<br>pasta_acessos</dt>
+        <dd>A marcação e a lista de acesso, que aceita grupo ou usuário.</dd>
+      </div>
+      <div>
+        <dt>PastaAcessoService</dt>
+        <dd>Decide o acesso subindo a árvore de ancestrais, e detecta ciclo em <code>pasta_pai_id</code>.</dd>
+      </div>
+      <div>
+        <dt>PastaSigilosaScope</dt>
+        <dd>Escopo global aplicado a <code>Pasta</code> e <code>Documento</code>.</dd>
+      </div>
+      <div>
+        <dt>ArquivosPage.tsx</dt>
+        <dd>Cadeado na árvore, menu de sigilo e modal de acessos.</dd>
+      </div>
+    </dl>
+
+    <p>
+      <strong>Quem cria a pasta entra na lista de acesso</strong> — como linha real em
+      <code>pasta_acessos</code>, não como regra implícita. Assim a pessoa não perde acesso à
+      própria pasta no instante em que a marca como sigilosa, o nome dela aparece na tela de
+      acessos, e o responsável ainda pode removê-la depois.
+    </p>
+
+    <h3>O escape hatch está travado em zero</h3>
+    <p>
+      <code>semFiltroDePasta()</code> é o único jeito de ler documento sigiloso ignorando o
+      filtro. <code>EscapeHatchTest</code> conta as ocorrências e quebra o build se o número
+      mudar sem alguém decidir por isso. Onde foi preciso <em>decidir</em> sobre dado
+      sigiloso sem <em>exibir</em>, a leitura é por query builder cru — o escopo esconderia
+      justamente a linha necessária para decidir.
+    </p>
+
+    <h3>Dois detalhes que custaram caro</h3>
+    <ul>
+      <li>
+        <code>whereNotIn</code> <strong>descarta NULL</strong>. Sem o
+        <code>whereNull(...) OR whereNotIn(...)</code> explícito, todo documento na raiz
+        sumiria para qualquer pessoa que tivesse uma pasta bloqueada.
+      </li>
+      <li>
+        O escopo não pode se apoiar em <code>runningInConsole()</code>: dentro do PHPUnit ele
+        retorna <strong>true</strong>, então o filtro nunca rodava nos testes. A chave passou
+        a ser a presença de usuário autenticado.
+      </li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Usar modelo deixou de ser editar modelo</h2>
+    <p>
+      Gerar documento exigia só <code>arquivos.cadastrar</code>, então quem produzia documento
+      também podia reescrever o modelo de onde ele saía. Agora <code>modelos.usar</code> é
+      habilidade própria, exigida na geração junto com <code>arquivos.cadastrar</code>; o
+      editor de modelo continua atrás de <code>modelos.editar</code>.
+    </p>
+
+    <div class="aside">
+      <p>
+        <strong>A migration faz backfill.</strong> <code>modelos.usar</code> é concedida a
+        todo grupo que já tem <code>arquivos.cadastrar</code>. Sem isso, a habilidade nova
+        travaria a geração para todos os grupos de uma vez — a mesma armadilha que
+        <code>riscos.*</code> já tinha tido antes.
+      </p>
+    </div>
+
+    <p>
+      O grupo pré-configurado <strong>Gera documentos</strong>, um por empresa, nasce vazio: é
+      um atalho disponível, não uma mudança de acesso de quem quer que seja. A definição mora
+      em <code>GruposPadraoService</code> e é aplicada pela migration, para as empresas
+      existentes, e pelo <code>EmpresaObserver</code>, para as novas — antes nenhuma empresa
+      nova recebia grupo nenhum, então o preset só existiria para quem já estava no banco.
+    </p>
+  </section>
+
+  <section>
+    <h2>Os avisos pararam de vazar o sigilo</h2>
+    <p>
+      A notificação de obrigação repete o título do documento na mensagem. Sem tratamento, o
+      sino, o resumo diário e o e-mail de cadastro seriam a porta dos fundos do sigilo: a
+      pasta esconde o documento e o aviso conta o nome dele mesmo assim.
+    </p>
+    <p>
+      Só obrigações têm vínculo com documento, e portanto com pasta. Certidões, procurações e
+      chamados não moram em pasta e passam sempre.
+    </p>
+
+    <ul>
+      <li>
+        <strong>O resumo diário passou a montar a lista por usuário</strong>, não por empresa.
+        Antes um único conjunto de itens ia igual para todo mundo. Quem fica com a lista vazia
+        não recebe o e-mail do dia.
+      </li>
+      <li>
+        <strong>No sino, esconder é 404, não 403.</strong> Confirmar que a notificação existe
+        já seria vazar. Vale para marcar como lida e para excluir.
+      </li>
+      <li>
+        <strong>As ações em massa só alcançam o que a pessoa enxerga.</strong> "Marcar todas"
+        e "limpar" operam sobre os itens visíveis, para não apagarem notificação de pasta
+        sigilosa alheia.
+      </li>
+      <li>
+        <strong>No e-mail de cadastro, o sigilo corta depois da habilidade</strong>, com um
+        fallback estreito: só quando havia gente querendo o aviso e a pasta cortou todos, ele
+        cai para quem alcança a pasta. Se ninguém tinha a habilidade, o silêncio era escolha
+        da empresa e continua valendo — o sigilo não pode criar um envio que antes não existia.
+      </li>
+      <li>
+        <strong>Destinatários extras não passam pelo filtro.</strong> São endereços digitados
+        à mão, para aquela obrigação, por alguém que já tinha acesso: compartilhamento
+        deliberado, o equivalente a encaminhar o e-mail.
+      </li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Exclusão de conta pelo titular</h2>
+    <p>
+      A conta é <strong>anonimizada, não apagada</strong>. As chaves estrangeiras de
+      <code>users</code> são <code>ON DELETE CASCADE</code> em <code>timesheet_entries</code>,
+      <code>demandas</code> e <code>tickets</code> — um delete real levaria junto horas
+      faturáveis da empresa — e <code>ON DELETE SET NULL</code> em
+      <code>documentos.created_by</code>, o que apagaria a autoria de ato jurídico. A LGPD
+      admite a conservação no artigo 16 e tira o dado anonimizado do seu escopo no artigo 12.
+    </p>
+
+    <div class="scroller">
+      <table>
+        <thead>
+          <tr><th scope="col">Sai</th><th scope="col">Fica</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Nome, e-mail, senha, avatar, vínculo com o Google</td>
+            <td>Documentos e modelos, com autoria na linha anônima</td>
+          </tr>
+          <tr>
+            <td>Notificações e verificações de e-mail</td>
+            <td>Horas lançadas, demandas e chamados</td>
+          </tr>
+          <tr>
+            <td>IP e user-agent em <code>activity_logs</code></td>
+            <td>A ação e a data em <code>activity_logs</code></td>
+          </tr>
+          <tr>
+            <td>Todos os tokens de sessão</td>
+            <td>O vínculo com a empresa, inativo</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p>
+      O e-mail anônimo leva um UUID porque <code>users.email</code> é único: um valor fixo
+      quebraria a segunda exclusão no meio da transação. O log de conclusão guarda só o
+      <strong>domínio</strong> do e-mail original — registrar o endereço recriaria exatamente
+      o dado que se acabou de eliminar.
+    </p>
+
+    <h3>Confirmação em duas etapas</h3>
+    <p>
+      Senha <strong>e</strong> código de seis dígitos por e-mail. Só a sessão não basta,
+      senão quem sequestrasse o acesso de alguém poderia apagar a conta. Conta criada pelo
+      Google não tem senha — para ela o código é o único segundo fator possível, e é o que
+      vale.
+    </p>
+    <p>
+      O código mora na própria linha do pedido, como hash, com quinze minutos de validade e
+      contador de tentativas. Cinco erros queimam o pedido. O bloqueio de único responsável é
+      reavaliado na confirmação: entre pedir e confirmar, alguém pode ter entrado na empresa
+      ou uma assinatura pode ter sido criada.
+    </p>
+
+    <h3>Quando a exclusão é recusada</h3>
+    <p>
+      Único responsável por empresa com assinatura ativa ou com outros usuários recebe recusa,
+      com instrução para transferir a titularidade. Empresa <strong>vazia e sem
+      assinatura</strong> não bloqueia: é inativada, e seus documentos, modelos e partes
+      continuam existindo. Partes são dados de terceiros, dos quais a empresa é a
+      controladora — apagá-las seria decidir por quem não pediu nada.
+    </p>
+
+    <div class="aside">
+      <p>
+        <strong>A ordem importa.</strong> O aviso ao titular sai antes da anonimização, porque
+        depois o endereço não existe mais. Depois vem a anonimização, em transação. Só então
+        os responsáveis são avisados, pulando os que já estão anonimizados.
+      </p>
+      <p>
+        Falha no envio de qualquer aviso não desfaz a exclusão: ela é o que o titular pediu.
+      </p>
+    </div>
+
+    <p>
+      Três modelos de e-mail novos, no estilo dos existentes: código, conclusão e aviso ao
+      responsável. O de conclusão informa que as cópias de segurança retêm sete dias — o
+      titular precisa saber disso para não ser informado de forma incorreta.
+    </p>
+  </section>
+
+  <section>
+    <h2>A correção que ninguém tinha pedido</h2>
+    <p>
+      O sistema deduz o módulo de uma habilidade a partir do <strong>prefixo do nome</strong>
+      e nega a habilidade quando esse módulo não está no plano da empresa. Qualquer prefixo
+      que não fosse um módulo vendável ficava negado para todo mundo que não é responsável —
+      em silêncio, sem erro e sem log.
+    </p>
+
+    <div class="scroller">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Prefixo</th>
+            <th scope="col">Efeito em produção</th>
+            <th scope="col">Correção</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>notificacoes</code></td>
+            <td><strong>O sino ficava vazio para todas as empresas</strong>, responsáveis inclusive</td>
+            <td>Virou módulo básico</td>
+          </tr>
+          <tr>
+            <td><code>configuracoes</code></td>
+            <td>Configuração da empresa só para o responsável</td>
+            <td>Virou módulo básico</td>
+          </tr>
+          <tr>
+            <td><code>obrigacoes</code></td>
+            <td>A habilidade de receber aviso nascia inalcançável</td>
+            <td>Mapeado para <code>contratos</code></td>
+          </tr>
+          <tr>
+            <td><code>ai_config</code></td>
+            <td>O front já mapeava para <code>ia</code>; o back não</td>
+            <td>Mapeado para <code>ia</code></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p>
+      <code>riscos</code> <strong>não</strong> entra aqui: é vendável de verdade e está na
+      lista de módulos disponíveis. Nenhum plano de produção o inclui, mas isso é decisão
+      comercial, não defeito.
+    </p>
+    <p>
+      <code>CatalogoDeModulosTest</code> transforma a armadilha em falha de build: todo módulo
+      do catálogo precisa ser básico, mapeado ou vendável.
+    </p>
+
+    <div class="aside">
+      <p>
+        Descoberto ao verificar os avisos em staging: as notificações voltavam vazias até para
+        o responsável, e a causa não era o filtro de sigilo recém-escrito.
+      </p>
+    </div>
+  </section>
+
+  <section>
+    <h2>O que mudou nos dados de produção</h2>
+    <p>Conferido depois do deploy, no banco real.</p>
+
+    <div class="figures">
+      <div class="figure">
+        <span class="value">0 → 11</span>
+        <span class="label">usuários com o sino funcionando, em 9 empresas</span>
+      </div>
+      <div class="figure">
+        <span class="value">9</span>
+        <span class="label">grupos "Gera documentos" criados, todos vazios</span>
+      </div>
+      <div class="figure">
+        <span class="value">0</span>
+        <span class="label">de 28 pastas marcadas como sigilosas — a marcação é opt-in</span>
+      </div>
+      <div class="figure">
+        <span class="value">0</span>
+        <span class="label">contas anonimizadas; a tabela de exclusões nasceu vazia</span>
+      </div>
+    </div>
+
+    <p>
+      O backfill alcançou todo grupo que tinha <code>arquivos.cadastrar</code>. Nenhum grupo
+      ficou com uma habilidade sem a outra, e <strong>Visualizadores</strong>, que não gera
+      documento, ficou intocado.
+    </p>
+  </section>
+
+  <section>
+    <h2>Verificação</h2>
+
+    <div class="scroller">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Checagem</th>
+            <th scope="col">Resultado</th>
+            <th scope="col">Estado</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Suíte de testes</td>
+            <td class="num">190 testes · 466 asserções</td>
+            <td><span class="chip pass">Verde</span></td>
+          </tr>
+          <tr>
+            <td>Migrations</td>
+            <td class="num">3 aplicadas</td>
+            <td><span class="chip pass">Ok</span></td>
+          </tr>
+          <tr>
+            <td><code>bootstrap/cache/config.php</code></td>
+            <td>Ausente, como precisa estar</td>
+            <td><span class="chip pass">Ok</span></td>
+          </tr>
+          <tr>
+            <td>Documentos de um responsável real</td>
+            <td class="num">11 de 11 — o escopo não escondeu nada</td>
+            <td><span class="chip pass">Ok</span></td>
+          </tr>
+          <tr>
+            <td>Editor de documentos</td>
+            <td class="num">HTTP 200</td>
+            <td><span class="chip pass">Ok</span></td>
+          </tr>
+          <tr>
+            <td>Situação da exclusão de conta</td>
+            <td>Responde; a regra de bloqueio confere</td>
+            <td><span class="chip pass">Ok</span></td>
+          </tr>
+          <tr>
+            <td>nginx desde o deploy</td>
+            <td class="num">Zero respostas 5xx</td>
+            <td><span class="chip pass">Ok</span></td>
+          </tr>
+          <tr>
+            <td><code>laravel.log</code></td>
+            <td>Zero exceptions</td>
+            <td><span class="chip pass">Ok</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p>
+      Antes de produção, o roteiro completo rodou em staging: conta comum e conta Google
+      excluídas de ponta a ponta, com varredura de <strong>todas as colunas de texto do
+      banco</strong> confirmando que o e-mail original não sobrou em lugar nenhum.
+    </p>
+    <p>
+      Backup do banco tirado antes do deploy e conferido: 59 de 59 tabelas, com o marcador de
+      conclusão do dump. O rollback seria para <code>e50a47b</code>.
+    </p>
+  </section>
+
+  <section>
+    <h2>Pendências</h2>
+
+    <div class="panel attention">
+      <p>
+        <strong>Os backups ficam no mesmo disco da produção.</strong> O cron diário roda às
+        03:00 e cobre banco e documentos, com sete dias de retenção — mas se a VPS morrer, os
+        backups morrem junto. Falta uma cópia fora da máquina.
+      </p>
+    </div>
+
+    <div class="panel">
+      <p>
+        <strong>OLIMPUS SOLUCOES EMPRESARIAIS não tem nenhum usuário cadastrado</strong> e
+        acumula 13 notificações sem destinatário desde 12 de julho. É anterior a esta entrega,
+        mas se a empresa deveria estar ativa, alguém está sem acesso há mais de um mês.
+      </p>
+    </div>
+
+    <div class="panel">
+      <p>
+        Produção segue com <code>APP_ENV=local</code> e <code>APP_DEBUG=true</code>.
+      </p>
+    </div>
+
+    <div class="panel">
+      <p>
+        Durante a verificação, rodar o comando do resumo diário à mão
+        <strong>enviou três e-mails reais</strong>. Era uma notificação legítima que sairia às
+        08:00 e ficou marcada como enviada, sem duplicar — mas o comando não tem modo de
+        simulação, e isso agora está registrado nas armadilhas do guia de deploy.
+      </p>
+    </div>
+  </section>
+
+  <footer class="foot">
+    O registro em texto, com os caminhos de arquivo e os nomes de migration, está em
+    <code>docs/entregas/2026-08-28-pastas-sigilosas-e-exclusao-de-conta.md</code>. As
+    armadilhas novas foram para <code>docs/DEPLOY.md</code>.
+  </footer>
+
+</div>
+
+</body>
+</html>

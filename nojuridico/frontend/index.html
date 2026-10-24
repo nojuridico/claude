@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NoJurídico</title>
+    <link rel="icon" type="image/svg+xml"
+        href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230A05A1'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' font-family='Arial,Helvetica,sans-serif' font-weight='bold' font-size='28' fill='white'%3ENJ%3C/text%3E%3C/svg%3E">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.0.6/purify.min.js"></script>
+    <script>
+        // Apply the saved/system theme before first paint so there's no flash
+        // of the wrong theme while React mounts (see src/hooks/useTheme.ts,
+        // which owns this same "nj_theme" key after load).
+        (function () {
+            try {
+                var pref = localStorage.getItem('nj_theme') || 'system';
+                var isDark = pref === 'dark' || (pref === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+                document.documentElement.classList.toggle('dark', isDark);
+            } catch (e) { }
+        })();
+    </script>
+    <link rel="stylesheet"
+        href="https://fonts.googleapis.com/css2?family=Funnel+Display:wght@500;600;700;800&family=Fraunces:ital,wght@1,300&display=swap">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+    <style>
+        /* Tokens da landing */
+        :root {
+            --nj-bg: #FFFFFF;
+            --nj-ink: #18130f;
+            --nj-soft: #666666;
+            --nj-light: #F2F2F2;
+            --nj-paper: #f5eee8;
+            --nj-paper-soft: #fbf6f1;
+            --nj-accent: #0A05A1;
+            --nj-blue: #0A05A1;
+            --nj-shadow: 0 8px 24px rgba(24, 19, 15, 0.06);
+            --nj-shadow-lg: 0 24px 60px rgba(24, 19, 15, 0.12);
+        }
+
+        /* Dark-mode fallback for pages still on the legacy paper/ink panel
+           system (not yet migrated to the .ds/shadcn tokens, which already
+           carry their own dark values in globals.css). Keeps them readable
+           instead of staying stuck in a bright paper theme. */
+        .dark {
+            --nj-bg: #171310;
+            --nj-ink: #f2ede6;
+            --nj-soft: #a39a90;
+            --nj-light: #2a2420;
+            --nj-paper: #201b16;
+            --nj-paper-soft: #26201a;
+            --nj-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+            --nj-shadow-lg: 0 24px 60px rgba(0, 0, 0, 0.6);
+            /* .nj-eyebrow uses --nj-blue as its text color — the light-mode navy
+               is nearly invisible on a dark card, so lighten it here (same blue
+               used for .dark .ds's --primary in globals.css). */
+            --nj-blue: #453efe;
+        }
+
+        /* Reset de Fonte Global */
+        * {
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+
+        /* Fonte padrão do sistema definida aqui (herda pra tudo dentro de
+           body) em vez de forçada em "*" — um reset em "*" aplica a fonte
+           diretamente em CADA elemento, o que sempre vence herança (mesmo
+           vindo de um seletor de baixa especificidade como "*"). Isso fazia
+           com que nenhum elemento dentro de .ds herdasse a Inter definida em
+           .ds (globals.css) — cada SO caía no fallback system-ui/-apple-system/
+           Segoe UI, que resolve pra fontes diferentes por plataforma (San
+           Francisco no Mac, Segoe UI no Windows, Roboto no Android/ChromeOS),
+           causando a divergência de fontes reportada pelo usuário. */
+        body {
+            background-color: #f9fafb;
+            color: #111827;
+            font-size: 1rem;
+            font-family: 'Inter', ui-sans-serif, system-ui, -apple-system, sans-serif;
+        }
+
+        /* Painéis Admin e Empresa - fonte menor */
+        .admin-panel,
+        .empresa-panel {
+            font-size: 12px;
+            background-color: var(--nj-paper-soft);
+        }
+
+        /* Tipografia da landing aplicável em qualquer painel */
+        .nj-display {
+            font-family: 'Funnel Display', system-ui, sans-serif !important;
+            letter-spacing: -0.02em;
+        }
+
+        .nj-script {
+            font-family: 'Fraunces', Georgia, serif !important;
+            font-style: italic;
+            font-weight: 300;
+            color: var(--nj-accent);
+        }
+
+        .nj-eyebrow {
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 0.14em;
+            text-transform: uppercase;
+            color: var(--nj-blue);
+        }
+
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: rgba(24, 19, 15, 0.18);
+            border-radius: 10px;
+        }
+
+        /* Sidebar nojuridico - estilo paper/ink */
+        .nj-sidebar {
+            background:
+                radial-gradient(circle at 100% 0%, rgba(10, 5, 161, 0.10), transparent 55%),
+                radial-gradient(circle at 0% 100%, rgba(10, 5, 161, 0.08), transparent 60%),
+                linear-gradient(180deg, var(--nj-paper) 0%, var(--nj-paper-soft) 100%);
+            color: var(--nj-ink);
+            border-right: 1px solid rgba(24, 19, 15, 0.08);
+        }
+
+        .nj-sidebar-item {
+            position: relative;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            width: 100%;
+            padding: 11px 14px;
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 0.1em;
+            color: rgba(24, 19, 15, 0.62);
+            text-transform: uppercase;
+            border: 1px solid transparent;
+            transition: background .15s ease, color .15s ease, border-color .15s ease;
+            cursor: pointer;
+            text-align: left;
+        }
+
+        .nj-sidebar-item:hover {
+            background: rgba(24, 19, 15, 0.05);
+            color: var(--nj-ink);
+        }
+
+        .nj-sidebar-item.active {
+            background: var(--nj-ink);
+            color: #fff;
+            box-shadow: var(--nj-shadow);
+        }
+
+        .nj-sidebar-item.active::after {
+            content: "";
+            position: absolute;
+            right: 14px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 6px;
+            height: 6px;
+            border-radius: 999px;
+            background: var(--nj-accent);
+            box-shadow: 0 0 0 3px rgba(10, 5, 161, 0.25);
+        }
+
+        .nj-sidebar-section {
+            font-size: 9px;
+            font-weight: 700;
+            letter-spacing: 0.28em;
+            text-transform: uppercase;
+            color: rgba(24, 19, 15, 0.45);
+            padding: 18px 14px 8px;
+        }
+
+        .nj-sidebar-sub {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            width: 100%;
+            padding: 9px 12px;
+            border-radius: 10px;
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: 0.08em;
+            color: rgba(24, 19, 15, 0.55);
+            text-transform: uppercase;
+            transition: background .15s ease, color .15s ease;
+            cursor: pointer;
+        }
+
+        .nj-sidebar-sub:hover {
+            background: rgba(24, 19, 15, 0.05);
+            color: var(--nj-ink);
+        }
+
+        .nj-sidebar-sub.active {
+            background: rgba(24, 19, 15, 0.92);
+            color: #fff;
+        }
+
+        .nj-sidebar-logout {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            width: 100%;
+            padding: 11px 14px;
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+            color: rgba(24, 19, 15, 0.55);
+            background: transparent;
+            border: 1px solid transparent;
+            transition: all .15s ease;
+            cursor: pointer;
+        }
+
+        .nj-sidebar-logout:hover {
+            color: var(--nj-accent);
+            background: rgba(10, 5, 161, 0.08);
+        }
+
+        .nj-topbar {
+            background: rgba(255, 255, 255, 0.92);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid var(--nj-light);
+        }
+
+        /* Polish global das páginas dentro dos painéis */
+        .admin-panel h1,
+        .admin-panel h2,
+        .empresa-panel h1,
+        .empresa-panel h2 {
+            font-family: 'Funnel Display', system-ui, sans-serif;
+            letter-spacing: -0.02em;
+        }
+
+        /* Cards padrão dentro dos painéis - sombra mais sutil e bordas leves */
+        .admin-panel .bg-white.rounded-xl,
+        .admin-panel .bg-white.rounded-2xl,
+        .admin-panel .bg-white.rounded-3xl,
+        .empresa-panel .bg-white.rounded-xl,
+        .empresa-panel .bg-white.rounded-2xl,
+        .empresa-panel .bg-white.rounded-3xl {
+            border: 1px solid rgba(24, 19, 15, 0.06);
+        }
+
+        /* Botões primários nos painéis ganham hover mais suave */
+        .admin-panel .bg-primary:hover,
+        .empresa-panel .bg-primary:hover {
+            filter: brightness(1.05);
+        }
+
+        /* Cor de destaque da marca (--nj-accent, azul) reforçada nos painéis legados. */
+        .admin-panel .bg-primary,
+        .empresa-panel .bg-primary {
+            background-color: var(--nj-accent);
+            color: #fff;
+        }
+
+        .admin-panel .hover\:bg-primary:hover,
+        .empresa-panel .hover\:bg-primary:hover {
+            background-color: var(--nj-accent);
+        }
+
+        /* Hover de bg-primary nos painéis legados usa a variante mais clara do azul (mesma usada no dark mode do .ds) */
+        .admin-panel .hover\:bg-blue-800:hover,
+        .empresa-panel .hover\:bg-blue-800:hover {
+            background-color: #453efe;
+        }
+
+        .admin-panel .bg-blue-800,
+        .empresa-panel .bg-blue-800 {
+            background-color: #453efe;
+        }
+
+        /* Tons translúcidos */
+        .admin-panel .bg-primary\/10,
+        .empresa-panel .bg-primary\/10 {
+            background-color: rgba(10, 5, 161, 0.12);
+        }
+
+        .admin-panel .bg-primary\/5,
+        .empresa-panel .bg-primary\/5 {
+            background-color: rgba(10, 5, 161, 0.06);
+        }
+
+        .admin-panel .bg-primary\/20,
+        .empresa-panel .bg-primary\/20 {
+            background-color: rgba(10, 5, 161, 0.20);
+        }
+
+        .admin-panel .border-primary,
+        .empresa-panel .border-primary {
+            border-color: var(--nj-accent);
+        }
+
+        .admin-panel .border-primary\/10,
+        .empresa-panel .border-primary\/10 {
+            border-color: rgba(10, 5, 161, 0.18);
+        }
+
+        .admin-panel .border-primary\/5,
+        .empresa-panel .border-primary\/5 {
+            border-color: rgba(10, 5, 161, 0.10);
+        }
+
+        /* Gradientes com a cor de destaque */
+        .admin-panel .from-primary,
+        .empresa-panel .from-primary {
+            --tw-gradient-from: var(--nj-accent);
+            --tw-gradient-to: rgba(10, 5, 161, 0);
+            --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to);
+        }
+
+        .admin-panel .to-primary,
+        .empresa-panel .to-primary {
+            --tw-gradient-to: var(--nj-accent);
+        }
+
+        .admin-panel .via-primary,
+        .empresa-panel .via-primary {
+            --tw-gradient-stops: var(--tw-gradient-from), var(--nj-accent), var(--tw-gradient-to);
+        }
+
+        /* Anéis de foco e ring */
+        .admin-panel .ring-primary,
+        .admin-panel .focus\:ring-primary:focus,
+        .empresa-panel .ring-primary,
+        .empresa-panel .focus\:ring-primary:focus {
+            --tw-ring-color: var(--nj-accent);
+        }
+
+        /* text-primary em ícones (SVG) vira marrom/ink — texto continua azul como detalhe */
+        .admin-panel svg.text-primary,
+        .empresa-panel svg.text-primary,
+        .admin-panel .text-primary svg,
+        .empresa-panel .text-primary svg {
+            color: var(--nj-ink);
+        }
+
+        /* Fontes específicas para preenchimento de documentos */
+        .juridico-font,
+        .juridico-font * {
+            font-family: Arial, Helvetica, sans-serif !important;
+        }
+
+        @media print {
+            .no-print {
+                display: none !important;
+            }
+
+            .print-only {
+                display: block !important;
+            }
+
+            body,
+            html {
+                background: white !important;
+                height: auto !important;
+                overflow: visible !important;
+            }
+
+            #root,
+            main,
+            section {
+                height: auto !important;
+                overflow: visible !important;
+                display: block !important;
+                position: static !important;
+            }
+        }
+
+        /* Animações suaves */
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .animate-fadeIn {
+            animation: fadeIn 0.4s ease-out forwards;
+        }
+
+        @keyframes slideInRight {
+            from {
+                transform: translateX(100%);
+            }
+            to {
+                transform: translateX(0);
+            }
+        }
+
+        .animate-slideInRight {
+            animation: slideInRight 0.25s ease-out forwards;
+        }
+    </style>
+</head>
+
+<body class="overflow-x-hidden">
+    <style>
+        html {
+            overflow-x: hidden;
+        }
+    </style>
+    <div id="root"></div>
+    <script type="module" src="/index.tsx"></script>
+</body>
+
+</html>

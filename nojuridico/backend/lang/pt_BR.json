@@ -1,0 +1,14 @@
+{
+    "Too Many Requests": "Muitas requisições",
+    "Too Many Attempts.": "Muitas tentativas seguidas. Aguarde um momento e tente de novo.",
+    "Unauthenticated.": "Sessão expirada ou inexistente. Entre novamente.",
+    "This action is unauthorized.": "Você não tem permissão para esta ação.",
+    "Server Error": "Erro no servidor",
+    "Not Found": "Não encontrado",
+    "Forbidden": "Acesso negado",
+    "Unauthorized": "Não autorizado",
+    "Page Expired": "Página expirada",
+    "Service Unavailable": "Serviço indisponível",
+    "Whoops!": "Ops!",
+    "Go Home": "Ir para o início"
+}
